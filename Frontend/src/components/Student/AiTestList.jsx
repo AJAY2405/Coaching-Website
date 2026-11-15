@@ -1,15 +1,31 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { ClipboardList, Clock, Layers, Sparkles } from "lucide-react";
-
 import { AITEST_API_END_POINT } from "@/utils/constants";
+
 
 const AiTestList = () => {
   const [tests, setTests] = useState([]);
+  // const [selectdiff,setSelectDiff]=useState("all");
   const [loading, setLoading] = useState(true);
-
   const navigate = useNavigate();
+
+const [currentPage, setCurrentPage] = useState(1);
+const testsPerPage = 2;
+
+const totalPages = Math.ceil(tests.length / testsPerPage);
+
+const indexOfLastTest = currentPage * testsPerPage;
+const indexOfFirstTest = indexOfLastTest - testsPerPage;
+
+const currentTests = tests.slice(indexOfFirstTest, indexOfLastTest);
+
+
+
+
+
+  
 
   useEffect(() => {
     const fetchTests = async () => {
@@ -31,6 +47,17 @@ const AiTestList = () => {
 
     fetchTests();
   }, []);
+
+
+
+
+  // const filter=useMemo(()=>{
+  //   if(selectdiff=="all") return tests;
+
+  //   return tests.filter(
+  //     (test)=>test.difficulty?.toLowerCase()===selectdiff
+  //   );
+  // },[tests,selectdiff])
 
   return (
     <div className="min-h-screen bg-white dark:bg-black text-black dark:text-white px-4 sm:px-6 py-8 sm:py-12 transition-colors duration-300">
@@ -83,6 +110,26 @@ const AiTestList = () => {
           </p>
         </div>
 
+
+{/* // filter */}
+{/* <div >
+  <select
+  id="diff-select"
+  value={selectdiff}
+  onChange={(e)=>setSelectDiff(e.target.value)}
+  >
+    <option value="all" className="text-black">All</option>
+    <option value="easy" className="text-black">Easy</option>
+    <option value="medium" className="text-black">Medium</option>
+    <option value="hard" className="text-black">Hard</option>
+  </select>
+</div> */}
+
+
+
+
+
+
         {/* ================= Loading ================= */}
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -94,12 +141,13 @@ const AiTestList = () => {
             ))}
           </div>
         ) : tests.length === 0 ? (
+        // ) : filter.length === 0 ? (
           <div className="text-center py-16">
             <ClipboardList
               size={45}
               className="mx-auto text-gray-400 mb-4"
             />
-
+            
             <p className="text-gray-600 dark:text-gray-400">
               No AI tests available right now.
             </p>
@@ -107,7 +155,9 @@ const AiTestList = () => {
         ) : (
           /* ================= Test Grid ================= */
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {tests.map((test) => (
+            {/* {tests.map((test) => ( */}
+            {/* {filter.map((test) => ( */}
+            {currentTests.map((test) => (
               <div
                 key={test._id}
                 className="group bg-white dark:bg-black rounded-2xl shadow-md hover:shadow-xl border border-orange-100 dark:border-orange-500/20 p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1"
@@ -183,8 +233,34 @@ const AiTestList = () => {
                 </button>
               </div>
             ))}
+
           </div>
         )}
+        {totalPages > 1 && (
+    <div className="flex justify-center items-center gap-4 mt-8">
+
+        <button
+            onClick={() => setCurrentPage(prev => prev - 1)}
+            disabled={currentPage === 1}
+            className="px-4 py-2 rounded-lg bg-orange-500 text-white disabled:opacity-40"
+        >
+            Previous
+        </button>
+
+        <span className="font-semibold">
+            {currentPage} / {totalPages}
+        </span>
+
+        <button
+            onClick={() => setCurrentPage(prev => prev + 1)}
+            disabled={currentPage === totalPages}
+            className="px-4 py-2 rounded-lg bg-orange-500 text-white disabled:opacity-40"
+        >
+            Next
+        </button>
+
+    </div>
+)}
       </div>
     </div>
   );
