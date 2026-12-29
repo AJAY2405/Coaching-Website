@@ -34,6 +34,9 @@ router.get("/tests/:id", async (req, res) => {
       score: r.score,
       percentage: r.percentage,
       submittedAt: r.submittedAt,
+      timeTakenSeconds: r.timeTakenSeconds,
+      tabSwitchCount: r.tabSwitchCount,
+      submissionReason: r.submissionReason,
     }));
 
     res.json({ success: true, results: formattedResults });

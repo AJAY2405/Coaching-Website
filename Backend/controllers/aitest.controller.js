@@ -1,3 +1,5 @@
+
+
 import groq from "../utils/groqClient.js";
 import AiTest from "../models/aitest.model.js";
 import AiTestResult from "../models/aitestResult.model.js";
@@ -104,14 +106,16 @@ export const deleteAiTest = async (req, res) => {
 export const submitAiTest = async (req, res) => {
   try {
     const { id } = req.params;
-    const { answers } = req.body;
+    const { answers, startedAt, tabSwitchLog, submissionReason } = req.body;
 
     const test = await AiTest.findById(id);
     if (!test) return res.status(404).json({ success: false, message: "Test not found" });
 
+    const studentAnswers = Array.isArray(answers) ? answers : [];
+
     let score = 0;
     const reviewed = test.questions.map((q, i) => {
-      const userAnswer = answers[i];
+      const userAnswer = studentAnswers[i];
       const isCorrect = userAnswer === q.correctAnswer;
       if (isCorrect) score++;
       return {
@@ -126,14 +130,39 @@ export const submitAiTest = async (req, res) => {
 
     const percentage = Number(((score / test.questions.length) * 100).toFixed(2));
 
+    // ----- Timed exam + anti-cheat data -----
+    // Time taken (calculated on the server from the start time, max = test duration)
+    let timeTakenSeconds = null;
+    const started = new Date(startedAt);
+    if (startedAt && !isNaN(started.getTime())) {
+      const maxSeconds = (test.duration || 30) * 60;
+      const taken = Math.round((Date.now() - started.getTime()) / 1000);
+      timeTakenSeconds = Math.min(Math.max(taken, 0), maxSeconds);
+    }
+
+    // Tab switch log (only valid dates, max 20 entries)
+    const switchLog = (Array.isArray(tabSwitchLog) ? tabSwitchLog : [])
+      .map((d) => new Date(d))
+      .filter((d) => !isNaN(d.getTime()))
+      .slice(0, 20);
+
+    // How the test ended
+    const reason = ["manual", "time_up", "tab_switch_limit"].includes(submissionReason)
+      ? submissionReason
+      : "manual";
+
     //  persist the result
-    await AiTestResult.create({
+    const saved = await AiTestResult.create({
       test: test._id,
       student: req.id,
-      answers,
+      answers: studentAnswers,
       score,
       total: test.questions.length,
       percentage,
+      timeTakenSeconds,
+      tabSwitchCount: switchLog.length,
+      tabSwitchLog: switchLog,
+      submissionReason: reason,
     });
 
     res.status(200).json({
@@ -142,6 +171,11 @@ export const submitAiTest = async (req, res) => {
       total: test.questions.length,
       percentage,
       reviewed,
+      submittedAt: saved.createdAt,
+      durationMinutes: test.duration || 30,
+      timeTakenSeconds,
+      tabSwitchCount: switchLog.length,
+      submissionReason: reason,
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -254,6 +288,11 @@ export const getAiTestResultById = async (req, res) => {
       percentage: result.percentage,
       testTitle: result.test.title,
       reviewed,
+      submittedAt: result.createdAt,
+      durationMinutes: result.test.duration || 30,
+      timeTakenSeconds: result.timeTakenSeconds,
+      tabSwitchCount: result.tabSwitchCount,
+      submissionReason: result.submissionReason,
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

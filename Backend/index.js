@@ -14,7 +14,7 @@ import noticeRoutes from "./routes/noticeRoutes.js"; // ✅ changed require -> i
 // ai test 
 import aitestRoutes from "./routes/aitest.routes.js";
 import chatRoutes from "./routes/chatRoutes.js"
-
+import explanationRoutes from "./routes/explanationRoutes.js";
 
 dotenv.config({});
 
@@ -58,6 +58,10 @@ app.use("/api", chatRoutes);
 
 //ai test
 app.use("/api/v1/aitest", aitestRoutes);
+app.use("/api/v1/explain", explanationRoutes);
+
+
+
 
 
 "http://localhost:8000/api/v1/user/register"

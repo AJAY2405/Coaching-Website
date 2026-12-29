@@ -4,6 +4,8 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { CheckCircle2, XCircle, Trophy } from "lucide-react";
 import { AITEST_API_END_POINT } from "@/utils/constants";
+import { MAX_TAB_SWITCHES } from "@/hooks/useExamGuard";
+import { formatTime } from "@/components/Student/ExamTimer";
 
 const AiTestReview = () => {
   const location = useLocation();
@@ -59,6 +61,22 @@ const AiTestReview = () => {
     );
   }
 
+  // How the test ended
+  const reasonText = {
+    manual: "Submitted by you",
+    time_up: "Auto-submitted (time ran out)",
+    tab_switch_limit: "Auto-submitted (tab switch limit reached)",
+  }[result.submissionReason || "manual"];
+
+  // Anti-cheat status
+  const switches = result.tabSwitchCount || 0;
+  const compliance =
+    switches === 0
+      ? { text: "Fully compliant", style: "text-green-600 dark:text-green-400" }
+      : switches < MAX_TAB_SWITCHES
+      ? { text: "Warnings received", style: "text-yellow-600 dark:text-yellow-400" }
+      : { text: "Violation: limit reached", style: "text-red-600 dark:text-red-400" };
+
   return (
     <div className="min-h-screen bg-white dark:bg-black text-black dark:text-white px-6 py-12 transition-colors duration-300">
       <div className="max-w-2xl mx-auto">
@@ -75,6 +93,42 @@ const AiTestReview = () => {
           </h2>
           <p className="text-gray-600 dark:text-gray-400 mt-1">
             You scored {result.percentage}%
+          </p>
+        </div>
+
+        {/* Exam details + anti-cheat metrics */}
+        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-lg border border-orange-100 dark:border-orange-500/20 p-6 mb-8 space-y-1 text-sm">
+          <h3 className="font-semibold mb-2">Exam Details</h3>
+          <p className="text-gray-600 dark:text-gray-400">
+            Completed at:{" "}
+            <span className="font-medium text-black dark:text-white">
+              {result.submittedAt ? new Date(result.submittedAt).toLocaleString() : "—"}
+            </span>
+          </p>
+          <p className="text-gray-600 dark:text-gray-400">
+            Test duration:{" "}
+            <span className="font-medium text-black dark:text-white">
+              {result.durationMinutes ? `${result.durationMinutes} min` : "—"}
+            </span>
+          </p>
+          <p className="text-gray-600 dark:text-gray-400">
+            Time taken:{" "}
+            <span className="font-medium text-black dark:text-white">
+              {result.timeTakenSeconds != null ? formatTime(result.timeTakenSeconds) : "—"}
+            </span>
+          </p>
+          <p className="text-gray-600 dark:text-gray-400">
+            Tab switches:{" "}
+            <span className="font-medium text-black dark:text-white">
+              {switches} / {MAX_TAB_SWITCHES}
+            </span>
+          </p>
+          <p className="text-gray-600 dark:text-gray-400">
+            Anti-cheat status:{" "}
+            <span className={`font-semibold ${compliance.style}`}>{compliance.text}</span>
+          </p>
+          <p className="text-gray-600 dark:text-gray-400">
+            Submission: <span className="font-medium text-black dark:text-white">{reasonText}</span>
           </p>
         </div>
 

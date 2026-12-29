@@ -2,6 +2,7 @@ import express from "express";
 import {
   createTest,
   deleteTest,
+  generateQuestionsFromPdf,
   getAllTests,
   getTestById,
   getTestsByTeacher,
@@ -26,5 +27,6 @@ router.put("/:id", upload, updateTest);
 router.delete("/:id", deleteTest);
 
 router.post("/parse-pdf", singleUpload, parseTestPdf);
+router.post("/generate-from-pdf", singleUpload, generateQuestionsFromPdf);
 
 export default router;

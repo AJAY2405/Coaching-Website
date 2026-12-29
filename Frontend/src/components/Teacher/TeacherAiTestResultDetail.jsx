@@ -3,6 +3,8 @@ import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { ArrowLeft, Trophy } from "lucide-react";
 import { AITEST_API_END_POINT } from "@/utils/constants";
+import { MAX_TAB_SWITCHES } from "@/hooks/useExamGuard";
+import { formatTime } from "@/components/Student/ExamTimer";
 
 const TeacherAiTestResultDetail = () => {
   const { testId } = useParams();
@@ -36,9 +38,16 @@ const TeacherAiTestResultDetail = () => {
     );
   }
 
+  // How the test ended
+  const reasonLabel = {
+    manual: "Manual",
+    time_up: "Time up",
+    tab_switch_limit: "Tab limit",
+  };
+
   return (
     <div className="min-h-screen bg-white dark:bg-black text-black dark:text-white px-6 py-12 transition-colors duration-300">
-      <div className="max-w-3xl mx-auto">
+      <div className="max-w-5xl mx-auto">
         <button
           onClick={() => navigate("/teacher/ai-test-results")}
           className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-orange-500 mb-6 transition"
@@ -63,15 +72,18 @@ const TeacherAiTestResultDetail = () => {
           </div>
         ) : (
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-lg border border-orange-100 dark:border-orange-500/20 overflow-hidden">
-            <div className="grid grid-cols-4 gap-2 px-5 py-3 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400 border-b border-orange-100 dark:border-orange-500/10">
+            <div className="grid grid-cols-7 gap-2 px-5 py-3 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400 border-b border-orange-100 dark:border-orange-500/10">
               <span className="col-span-2">Student</span>
               <span>Score</span>
               <span>Date</span>
+              <span>Time Taken</span>
+              <span>Tab Switches</span>
+              <span>Submitted By</span>
             </div>
             {results.map((r) => (
               <div
                 key={r._id}
-                className="grid grid-cols-4 gap-2 px-5 py-4 items-center border-b last:border-none border-orange-50 dark:border-orange-500/5 hover:bg-orange-50/50 dark:hover:bg-orange-500/5 transition"
+                className="grid grid-cols-7 gap-2 px-5 py-4 items-center border-b last:border-none border-orange-50 dark:border-orange-500/5 hover:bg-orange-50/50 dark:hover:bg-orange-500/5 transition"
               >
                 <div className="col-span-2">
                   <p className="font-medium truncate">{r.student?.fullname || "Unknown"}</p>
@@ -83,6 +95,23 @@ const TeacherAiTestResultDetail = () => {
                 </p>
                 <p className="text-xs text-gray-500">
                   {new Date(r.createdAt).toLocaleDateString()}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {r.timeTakenSeconds != null ? formatTime(r.timeTakenSeconds) : "—"}
+                </p>
+                <p
+                  className={`text-sm font-semibold ${
+                    (r.tabSwitchCount || 0) === 0
+                      ? "text-green-600 dark:text-green-400"
+                      : r.tabSwitchCount >= MAX_TAB_SWITCHES
+                      ? "text-red-600 dark:text-red-400"
+                      : "text-yellow-600 dark:text-yellow-400"
+                  }`}
+                >
+                  {r.tabSwitchCount || 0} / {MAX_TAB_SWITCHES}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {reasonLabel[r.submissionReason] || "Manual"}
                 </p>
               </div>
             ))}

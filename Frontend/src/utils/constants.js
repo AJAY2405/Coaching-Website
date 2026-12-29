@@ -29,3 +29,8 @@ export const AITEST_API_END_POINT = `${BASE_URL}/api/v1/aitest`;
 
 //  New Notice API endpoint
 export const NOTICE_API_END_POINT = `${BASE_URL}/api/v1/notices`;
+
+
+
+// Explainable feedback (wrong-answer explanations)
+export const EXPLAIN_API_END_POINT = `${BASE_URL}/api/v1/explain`;
